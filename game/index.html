@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ember Clash — a two-player fighting game</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #12081f; height: 100%; }
+  body { display: flex; align-items: center; justify-content: center; min-height: 100vh; font-family: "Trebuchet MS", sans-serif; }
+  #wrap { text-align: center; }
+  canvas { display: block; width: min(1280px, 96vw); height: auto; background: #1b1035; border: 3px solid #57244a; border-radius: 8px; }
+  #hint { color: #c9b8d6; font-size: 14px; margin-top: 10px; }
+  #hint b { color: #ffd23e; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="1280" height="720"></canvas>
+  <div id="hint"><b>Ember Clash</b> — P1: A/D move, W jump, S block, F jab, G heavy, R uppercut, V sweep &nbsp;·&nbsp; P2: arrows + K/L/;/, &nbsp;·&nbsp; 1 two players, 2 vs CPU, M mute</div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
