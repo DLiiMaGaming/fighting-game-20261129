@@ -130,6 +130,21 @@ export class Renderer {
     const swing = f.state === 'walk' ? Math.sin(f.walkFrame * 0.35) * 10 : 0;
     ctx.fillRect(-w * 0.22 - 5 + swing * 0.4, -legH, 12, legH);
     ctx.fillRect(w * 0.22 - 7 - swing * 0.4, -legH, 12, legH);
+    // Ember's tattered flame cape, drawn behind the torso so only its
+    // jagged hem shows below the shoulders.
+    if (d.crest === 'flame') {
+      ctx.fillStyle = d.dark;
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.30 * bulk, -legH - torsoH + 8);
+      ctx.lineTo(-w * 0.40 * bulk, -legH + 4);
+      ctx.lineTo(-w * 0.22 * bulk, -legH - 10);
+      ctx.lineTo(0, -legH + 4);
+      ctx.lineTo(w * 0.22 * bulk, -legH - 10);
+      ctx.lineTo(w * 0.40 * bulk, -legH + 4);
+      ctx.lineTo(w * 0.30 * bulk, -legH - torsoH + 8);
+      ctx.closePath();
+      ctx.fill();
+    }
     // Torso.
     ctx.fillStyle = d.body;
     roundRect(ctx, -w * 0.32 * bulk, -legH - torsoH, w * 0.64 * bulk, torsoH + 4, 10);
@@ -137,6 +152,33 @@ export class Renderer {
     // Belt / sash.
     ctx.fillStyle = d.accent;
     ctx.fillRect(-w * 0.32 * bulk, -legH - 6, w * 0.64 * bulk, 6);
+    // Silhouette shoulders: Ember's pointed flame pauldrons, Tide's broad
+    // wave shoulder bar. This is what tells the two fighters apart at a
+    // glance, even when the screenshot is shrunk small.
+    const shY = -legH - torsoH + 12;
+    if (d.crest === 'flame') {
+      ctx.fillStyle = d.accent;
+      for (const s of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(s * w * 0.30 * bulk, shY - 2);
+        ctx.lineTo(s * w * 0.48 * bulk, shY - 20);
+        ctx.lineTo(s * w * 0.42 * bulk, shY + 8);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else {
+      ctx.fillStyle = d.dark;
+      roundRect(ctx, -w * 0.46 * bulk, shY - 10, w * 0.92 * bulk, 16, 8);
+      ctx.fill();
+      ctx.fillStyle = d.accent;
+      ctx.fillRect(-w * 0.46 * bulk, shY + 2, w * 0.92 * bulk, 3);
+      // Tide's wave sash, diagonal across the chest.
+      ctx.save();
+      ctx.translate(0, -legH - torsoH / 2);
+      ctx.rotate(0.45);
+      ctx.fillRect(-w * 0.36 * bulk, -5, w * 0.72 * bulk, 10);
+      ctx.restore();
+    }
     // Head.
     const headY = -legH - torsoH - headR + 4;
     ctx.fillStyle = d.skin;
@@ -194,6 +236,13 @@ export class Renderer {
     if (f.state === 'attack' && f.move) {
       if (f.move.id === 'jab' || f.move.id === 'airJab') {
         // Straight punch toward the foe.
+        ctx.globalAlpha = 0.35;
+        ctx.fillStyle = d.accent;
+        ctx.beginPath();
+        ctx.arc(dir * (58 * reach * 0.55 + 6), shoulderY + 1, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = d.body;
         ctx.fillRect(dir > 0 ? -4 : -58 * reach - 4, shoulderY - 4, 58 * reach + 8, armW);
         ctx.fillStyle = d.skin;
         ctx.beginPath();
@@ -202,11 +251,21 @@ export class Renderer {
         ctx.fillStyle = d.body;
         ctx.fillRect(-armW / 2 - 14, shoulderY - 2, armW, 26);
       } else if (f.move.id === 'heavy') {
-        // Wide hook, arm swung across and out.
+        // Wide hook, arm swung across and out. The frame is mirrored with
+        // scale(dir, 1) so the hook always swings TOWARD the opponent:
+        // v1 rotated without mirroring, so Tide's hook pointed backwards.
         const ang = -0.9 + reach * 1.5;
         ctx.save();
         ctx.translate(0, shoulderY);
-        ctx.rotate(dir * ang);
+        ctx.scale(dir, 1);
+        ctx.rotate(ang);
+        ctx.globalAlpha = 0.35;
+        ctx.fillStyle = d.accent;
+        ctx.beginPath();
+        ctx.arc(64, 0, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = d.body;
         ctx.fillRect(0, -5, 62, armW);
         ctx.fillStyle = d.skin;
         ctx.beginPath();
@@ -216,6 +275,13 @@ export class Renderer {
       } else if (f.move.id === 'upper') {
         // Rising uppercut.
         const up = reach * 46;
+        ctx.globalAlpha = 0.35;
+        ctx.fillStyle = d.accent;
+        ctx.beginPath();
+        ctx.arc(dir * 8, shoulderY - 38 - up, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = d.body;
         ctx.fillRect(dir * 8 - 5, shoulderY - 34 - up, armW, 40 + up);
         ctx.fillStyle = d.skin;
         ctx.beginPath();

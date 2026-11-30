@@ -9,7 +9,7 @@ export class Effects {
   }
 
   spawnHitSpark(x, y, size, color) {
-    const count = size === 'small' ? 10 : size === 'big' ? 18 : 26;
+    const count = size === 'small' ? 12 : size === 'big' ? 22 : 32;
     const speed = size === 'small' ? 5 : size === 'big' ? 7.5 : 10;
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2;
@@ -24,7 +24,11 @@ export class Effects {
       });
     }
     // One bright core flash so the impact frame reads even shrunk small.
-    this.particles.push({ x, y, vx: 0, vy: 0, life: 5, maxLife: 5, size: size === 'burst' ? 26 : 16, color: '#ffffff', gravity: 0, flash: true });
+    // v2: the core is ~70% bigger than v1 (the old one vanished at thumbnail
+    // size), and an expanding shockwave ring marks the hit a frame longer.
+    const flashSize = size === 'burst' ? 42 : size === 'big' ? 28 : 22;
+    this.particles.push({ x, y, vx: 0, vy: 0, life: 6, maxLife: 6, size: flashSize, color: '#ffffff', gravity: 0, flash: true });
+    this.particles.push({ x, y, vx: 0, vy: 0, life: 10, maxLife: 10, size: flashSize * 1.9, color, gravity: 0, ring: true });
   }
 
   spawnBlockSpark(x, y, color) {
@@ -72,6 +76,13 @@ export class Effects {
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size * a, 0, Math.PI * 2);
         ctx.fill();
+      } else if (p.ring) {
+        // Shockwave ring: grows as it fades.
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * (1 - a * 0.6), 0, Math.PI * 2);
+        ctx.stroke();
       } else {
         ctx.fillStyle = p.color;
         ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
@@ -79,7 +90,7 @@ export class Effects {
     }
     ctx.globalAlpha = 1;
     ctx.textAlign = 'center';
-    ctx.font = 'bold 26px "Trebuchet MS", sans-serif';
+    ctx.font = 'bold 30px "Trebuchet MS", sans-serif';
     for (const f of this.floaters) {
       ctx.globalAlpha = Math.min(1, f.life / 16);
       ctx.lineWidth = 4;

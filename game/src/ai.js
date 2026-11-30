@@ -9,6 +9,9 @@ export class AiController {
     this.plan = 'approach';
     this.planUntil = 0;
     this.blockUntil = 0;
+    this.crossDir = 0; // jump direction locked in when a cross-up starts
+    this.crossed = false; // true once the cross-up has passed over the foe
+    this.baitUntil = 0;
     this.rng = Math.random;
   }
 
@@ -27,9 +30,19 @@ export class AiController {
         this.plan = 'block';
         this.blockUntil = frame + 14 + Math.floor(this.rng() * 14);
       } else if (dist > 240) {
-        this.plan = roll < 0.14 ? 'jumpIn' : 'approach';
+        // v2: vary the long-range approach — dash-in, cross-up, or walk in.
+        this.plan = roll < 0.12 ? 'dashIn' : (roll < 0.24 ? 'crossUp' : (roll < 0.34 ? 'jumpIn' : 'approach'));
+        if (this.plan === 'crossUp') { this.crossDir = dirToFoe; this.crossed = false; }
       } else if (dist > 110) {
-        this.plan = roll < 0.45 ? 'approach' : (roll < 0.6 ? 'jumpIn' : 'poke');
+        // v2: sometimes bait — step back, then jump in — or cross over a
+        // blocking foe instead of poking into the guard.
+        if (foe.state === 'block' && roll < 0.18) {
+          this.plan = 'crossUp'; this.crossDir = dirToFoe; this.crossed = false;
+        } else if (roll < 0.12) {
+          this.plan = 'bait'; this.baitUntil = frame + 14 + Math.floor(this.rng() * 10);
+        } else {
+          this.plan = roll < 0.45 ? 'approach' : (roll < 0.6 ? 'jumpIn' : 'poke');
+        }
       } else {
         this.plan = roll < 0.42 ? 'heavy' : (roll < 0.72 ? 'jab' : (roll < 0.86 ? 'upper' : 'sweep'));
       }
@@ -38,6 +51,40 @@ export class AiController {
     switch (this.plan) {
       case 'approach':
         out.move = dirToFoe;
+        break;
+      case 'dashIn':
+        // v2: close the gap fast — jump in early, knee on the way down,
+        // heavy the moment boots touch the ground.
+        out.move = dirToFoe;
+        if (self.onGround && dist > 130 && this.rng() < 0.35) out.jump = true;
+        if (!self.onGround && dist < 140 && this.rng() < 0.6) out.attack = 'jab';
+        if (self.onGround && dist <= 108 && this.rng() < 0.5) out.attack = 'heavy';
+        break;
+      case 'crossUp': {
+        // v2: jump OVER the foe and sweep from behind. The jump direction
+        // is locked at plan start so the AI commits to crossing over
+        // instead of drifting back; the sweep fires once it has landed
+        // on the far side.
+        if (!this.crossed && ((this.crossDir === 1 && self.x > foe.x) || (this.crossDir === -1 && self.x < foe.x))) {
+          this.crossed = true;
+        }
+        out.move = this.crossDir;
+        if (self.onGround && !this.crossed && this.rng() < 0.3) out.jump = true;
+        if (!self.onGround && dist < 120 && this.rng() < 0.4) out.attack = 'jab';
+        if (self.onGround && this.crossed) {
+          out.attack = 'sweep';
+          this.planUntil = frame; // re-plan right after the sweep
+        }
+        break;
+      }
+      case 'bait':
+        // v2: step back out of range, then jump in while the foe chases.
+        if (frame < this.baitUntil) out.move = -dirToFoe;
+        else {
+          out.move = dirToFoe;
+          if (self.onGround && dist > 120 && this.rng() < 0.3) out.jump = true;
+          if (!self.onGround && dist < 130 && this.rng() < 0.5) out.attack = 'jab';
+        }
         break;
       case 'jumpIn':
         out.move = dirToFoe;

@@ -136,6 +136,10 @@ export class Fighter {
         break;
       }
       case 'attack': {
+        // Defensive: the move can only be null here if a landing cleared it;
+        // never let a null move kill the game loop (v1 crashed exactly here
+        // when a diving knee landed mid-attack: this.move.startup of null).
+        if (!this.move) { this.state = this.onGround ? 'idle' : 'jump'; this.stateFrame = 0; break; }
         this.moveFrame++;
         const total = this.move.startup + this.move.active + this.move.recovery;
         // Small forward drift on heavy and sweep, none on jab.
@@ -196,7 +200,11 @@ export class Fighter {
         this.onGround = true;
         if (this.state === 'jump') { this.state = 'idle'; this.stateFrame = 0; }
         if (this.state === 'launched') { this.state = 'down'; this.stateFrame = 0; }
-        this.move = null;
+        // An air attack that lands keeps its timeline: the attack case ends
+        // it on the ground once its frames elapse. (v1 nulled the move
+        // here, so the next tick read this.move.startup of null and the
+        // whole game loop died — the game froze mid-match.)
+        if (this.state !== 'attack') this.move = null;
       }
     }
     this.x += this.vx;

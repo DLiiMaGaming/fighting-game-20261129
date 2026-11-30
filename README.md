@@ -4,7 +4,15 @@
 
 # Ember Clash — a two-player fighting game
 
-An original two-player fighting game built for the [make.fun bounty "Make the best two-player fighting game"](https://make.fun/c/best-two-player-fighting-game-20261129-1200). Two fighters on one keyboard, best-of-3 rounds, health bars, a timer, and a round that ends with a winner. No network requests, no assets to download — plain static files under `game/`, playable offline in desktop Chrome.
+An original two-player fighting game built for the [make.fun bounty "Make the best two-player fighting game"](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200) (also listed at https://make.fun/c/best-two-player-fighting-game-20261129-1200). Two fighters on one keyboard, best-of-3 rounds, health bars, a timer, and a round that ends with a winner. No network requests, no assets to download — plain static files under `game/`, playable offline in desktop Chrome.
+
+## v2 — what changed from v1
+
+- **Silhouettes:** Ember now wears pointed flame pauldrons and a tattered flame cape; Tide has a broad wave shoulder bar and a diagonal wave sash — the two read apart at a glance, even in a thumbnail.
+- **Fixed Tide's heavy hook:** v1 rotated the hook without mirroring, so Tide's hook swung backwards, away from Ember. The hook now always swings toward the opponent.
+- **Hits read bigger:** the impact flash core is ~70% larger, a shockwave ring expands from every hit, and damage numbers are larger.
+- **CPU variety:** the CPU now mixes in dash-ins (jump in, knee, heavy on landing), cross-ups (jump over you, sweep from behind) and baits (step back, then jump in) instead of only walking in and poking.
+- **Crash fix:** a diving knee that landed mid-attack nulled the active move while the fighter was still in `attack` state, so the next frame read `move.startup` of null and the whole game loop died (the match froze). Landing now keeps the attack timeline, with a guard in the attack case.
 
 ## The fighters
 
